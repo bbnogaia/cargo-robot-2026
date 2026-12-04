@@ -30,7 +30,7 @@
 <!-- waitingDistance -->
 <g id="node2" class="node">
 <title>waitingDistance</title>
-<polygon fill="#cdf4db" stroke="#3fa666" points="173.61,-185.52 76.32,-185.52 76.32,-149.52 173.61,-149.52 173.61,-185.52"/>
+<polygon fill="#cdeef4" stroke="#3f97a6" points="173.61,-185.52 76.32,-185.52 76.32,-149.52 173.61,-149.52 173.61,-185.52"/>
 <text xml:space="preserve" text-anchor="start" x="87.84" y="-164.64" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="10.00">waitingDistance</text>
 </g>
 <!-- s0&#45;&gt;waitingDistance -->
@@ -42,7 +42,7 @@
 <!-- processDistance -->
 <g id="node3" class="node">
 <title>processDistance</title>
-<polygon fill="#cdf4db" stroke="#3fa666" points="198.74,-63.52 51.2,-63.52 51.2,-22 198.74,-22 198.74,-63.52"/>
+<polygon fill="#cdeef4" stroke="#3f97a6" points="198.74,-63.52 51.2,-63.52 51.2,-22 198.74,-22 198.74,-63.52"/>
 <text xml:space="preserve" text-anchor="start" x="86.34" y="-49.26" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="10.00">processDistance</text>
 <text xml:space="preserve" text-anchor="start" x="62.72" y="-39.26" font-family="Helvetica,sans-Serif" font-size="10.00">Distanza ricevuta: $distance</text>
 <text xml:space="preserve" text-anchor="start" x="118.22" y="-29.26" font-family="Helvetica,sans-Serif" font-size="10.00">cm</text>

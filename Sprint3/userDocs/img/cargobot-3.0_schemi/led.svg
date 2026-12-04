@@ -30,7 +30,7 @@
 <!-- waitingLedState -->
 <g id="node2" class="node">
 <title>waitingLedState</title>
-<polygon fill="#f3f4cd" stroke="#a3a63f" points="141.74,-180 44.45,-180 44.45,-144 141.74,-144 141.74,-180"/>
+<polygon fill="#cef4cd" stroke="#44a63f" points="141.74,-180 44.45,-180 44.45,-144 141.74,-144 141.74,-180"/>
 <text xml:space="preserve" text-anchor="start" x="55.97" y="-159.12" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="10.00">waitingLedState</text>
 </g>
 <!-- s0&#45;&gt;waitingLedState -->
@@ -42,7 +42,7 @@
 <!-- handleLedState -->
 <g id="node3" class="node">
 <title>handleLedState</title>
-<polygon fill="#f3f4cd" stroke="#a3a63f" points="140.61,-58 45.57,-58 45.57,-22 140.61,-22 140.61,-58"/>
+<polygon fill="#cef4cd" stroke="#44a63f" points="140.61,-58 45.57,-58 45.57,-22 140.61,-22 140.61,-58"/>
 <text xml:space="preserve" text-anchor="start" x="57.09" y="-41.5" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="10.00">handleLedState</text>
 <text xml:space="preserve" text-anchor="start" x="63.09" y="-31.5" font-family="Helvetica,sans-Serif" font-size="10.00">Stato led: $St</text>
 </g>

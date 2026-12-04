@@ -60,7 +60,7 @@ The service must also show on the <i>display</i> on the <i>IOPort</i>:
 <pre>
 A partire da quanto svolto nello Sprint2, ci concentriamo sui seguenti requisiti: 
 
-• Studio e sviluppo della pagina web che fa da display dell'IOPort: attraverso di essa l'utente invia le richieste di carico e vede lo stato del sistema.
+• Studio e sviluppo della pagina web che fa da "display" dell'IOPort: attraverso di essa l'utente invia le richieste di carico e vede lo stato del sistema.
 
 • Studio del macro-componente <span style="color:red;"><b>webgui</b></span>, che rappresenta la pagina web all'interno del sistema QAK.
 
@@ -70,30 +70,31 @@ A partire da quanto svolto nello Sprint2, ci concentriamo sui seguenti requisiti
  
 <h2>Problem Analysis</h2>
 <pre>
-<b>Pagina web e server:</b>
+<b>Pagina Web e Web Server:</b>
 
-• La pagina web viene eseguita in un browser, che sa comunicare solo tramite HTTP e WebSocket. Occorre quindi un componente intermedio, un server web, che faccia da
-  adattatore di protocollo tra la pagina e il sistema.
+• La <b>pagina web</b> viene eseguita all’interno di un browser, che necessita di un server per poter interagire con il sistema. 
+  Il <span style="color:green;"><b>server web</b></span> funge da intermediario, ricevendo le richieste della pagina e gestendo la comunicazione con il sistema.
 
-• Il <span style="color:green;"><b>server web</b></span> si trova all'esterno del modello QAK. 
+• Il <span style="color:green;"><b>server web</b></span> si pone all'esterno del modello QAK. 
 
   <img src="../userDocs/img/paginaweb.png" alt="alessandro" width="50%" height="50%">
 
 </pre>
 
 <pre>
-<b>Tipi di interazione e protocolli:</b>
+<b>Interazioni e protocolli:</b>
 
-• Tra la pagina ed il sistema esistono due tipi di interazione:
+• Tra la <b>pagina</b> ed il <b>sistema</b> esistono due tipi di interazione:
 
-  <b>1. Richiesta di carico</b>: il cliente fa una domanda e riceve una risposta. Tra <span style="color:green;"><b>server web</b></span> e <span style="color:red;"><b>webgui</b></span> si usa una connessione TCP: 
-    il contesto QAK accetta già connessioni TCP con messaggi nel formato msg(...) e la reply torna sulla stessa connessione, senza bisogno di librerie aggiuntive.
+  <b>1. Richiesta di carico</b>: il cliente fa una richiesta e riceve una risposta. Tra <span style="color:green;"><b>server web</b></span> e <span style="color:red;"><b>webgui</b></span> si instaura una connessione TCP: 
+    il contesto QAK accetta già connessioni TCP con messaggi nel formato msg(...); la reply torna sulla stessa connessione, senza bisogno di librerie aggiuntive.
 
-  <b>2. Out of service</b>: questa informazione può arrivare in qualunque momento, senza che nessuno l'abbia richiesta. La <span style="color:red;"><b>webgui</b></span> aggiorna la propria risorsa con 
-  updateResource e il <span style="color:green;"><b>server web</b></span> la osserva con CoAP observe: ad ogni aggiornamento il server riceve una notifica, senza dover interrogare il sistema periodicamente.
+  <b>2. Out of service</b>: questa informazione è configurata come un evento, può arrivare in qualunque momento. La <span style="color:red;"><b>webgui</b></span> aggiornerà una propria risorsa
+  e il <span style="color:green;"><b>server web</b></span> la osserverà. Ad ogni aggiornamento il server riceverà una notifica, senza dover interrogare il sistema periodicamente.
+  Il pattern Observer verrà implementato tramite il <b>protocollo CoAP</b> in quanto già integrato in QAK. <b><a href='https://anatali.github.io/issLab2026/_static/docs/Protobook.pdf'>Documentazione relativa a Qak</a></b>.
 
-• Tra pagina e <span style="color:green;"><b>server web</b></span> usiamo una <b>WebSocket</b>: serve un canale bidirezionale, perché la pagina invia le richieste ed il server deve poter inviare messaggi 
-  in qualunque momento.
+• Tra <b>pagina</b> e <span style="color:green;"><b>server web</b></span> usiamo una <b>WebSocket</b> date le sue caratteristiche di bidirezionalità e asincronismo.
+
 
 • Come per il Pico W, il <span style="color:green;"><b>server web</b></span> invia alla <span style="color:red;"><b>webgui</b></span> messaggi nello stesso formato dei messaggi QAK:
     <code>
@@ -101,7 +102,7 @@ A partire da quanto svolto nello Sprint2, ci concentriamo sui seguenti requisiti
     msg(requestToLoad,request,webserver,webgui,requestToLoad(NOARGS),N)
     </code>
   
-  Alla pagina, invece, il <span style="color:green;"><b>server</b></span> inoltra solo il payload: la pagina non deve conoscere il formato interno dei messaggi QAK.
+  Alla pagina, invece, viene inoltrato solo il payload dei messaggi in quanto di interesse è solo il contenuto informativo.
 </pre>
 
 <pre>
@@ -123,8 +124,8 @@ A partire da quanto svolto nello Sprint2, ci concentriamo sui seguenti requisiti
   <code>
     Event outOfService : outOfService(NOARGS)
   </code>
-  Il sistema non prevede un evento che segnali la fine del guasto: il <span style="color:red;"><b>sonar</b></span> emette outOfService ogni 3 secondi finché misura D > DFREE.
-  La pagina deduce quindi lo stato dall'arrivo degli eventi: mostra 'Out of service' finché continuano ad arrivare e torna a 'Service working' se non ne riceve per un 
+  Il sistema non prevede un evento che segnali la fine del guasto. Il <span style="color:red;"><b>sonar</b></span> emette outOfService ogni 3 secondi finché misura D > DFREE.
+  La pagina deduce lo stato dall'arrivo degli eventi. Mostra 'Out of service' se arriva l'evento correllato; torna a 'Service working' se non ne riceve nulla per un 
   tempo superiore al periodo di emissione (3 secondi + un margine).
 
 </pre>
@@ -134,17 +135,15 @@ A partire da quanto svolto nello Sprint2, ci concentriamo sui seguenti requisiti
 
 • La risposta di <span style="color:red;"><b>cargoservice</b></span> ad una richiesta di carico non è immediata, per due motivi:
 
-  <b>1.</b> Prima di rispondere, cargoservice deve sapere se l'IOPort è libera e se il sonar funziona. Per farlo scarta gli eventi 
-     ricevuti in precedenza, perché potrebbero descrivere una situazione ormai superata, e resta in ascolto del sonar per circa 3,5 secondi. 
-     Se in questo intervallo arriva containerDetected o outOfService risponde retrylater, altrimenti procede con l'assegnazione dello slot. 
-     Per questo anche nel caso migliore la risposta arriva dopo circa 4 secondi.
+  <b>1.</b> Prima di rispondere, cargoservice deve sapere se l'IOPort è libera e se il sonar funziona (Rif. Sprint2).
 
-  <b>2.</b> Se cargoservice è già impegnato in un carico, accetta la nuova richiesta solo quando torna <b>disengaged</b>: 
+  <b>2.</b> Se cargoservice è <b>engaged</b>, accetta la nuova richiesta solo quando torna <b>disengaged</b>: 
      fino ad allora la richiesta resta in coda e l'attesa può durare decine di secondi.
 
-• Durante questa attesa il sistema deve continuare a funzionare normalmente:
-  - il <span style="color:green;"><b>server web</b></span> non deve bloccarsi, così da poter inoltrare alla pagina altre notifiche (ad esempio outOfService);
-  - la pagina deve impedire al cliente di inviare una nuova richiesta finché non ha ricevuto la risposta alla precedente.
+• Durante queste attese il sistema deve continuare a funzionare normalmente:
+
+  • Il <span style="color:green;"><b>server web</b></span> non deve bloccarsi, così da poter inoltrare alla pagina altre notifiche.
+  • La <b>pagina</b> deve impedire al cliente di inviare una nuova richiesta finché non ha ricevuto la risposta alla precedente.
 </pre>
 
 <pre>
@@ -153,17 +152,15 @@ A partire da quanto svolto nello Sprint2, ci concentriamo sui seguenti requisiti
 • Il <span style="color:green;"><b>server web</b></span> si trova all'esterno del modello QAK, quindi serve un componente che rappresenti la pagina web 
   all'interno del sistema: questo è il compito della <span style="color:red;"><b>webgui</b></span>. La sua introduzione è motivata da due esigenze:
 
-  <b>1. Ricevere gli eventi del sonar</b>: il <span style="color:red;"><b>sonar</b></span> emette outOfService con emitlocal, quindi l'evento viene consegnato 
-     solo agli attori dello stesso contesto (ctxcargocompany). Il server web, che è esterno, non potrebbe riceverlo direttamente.
-     La <span style="color:red;"><b>webgui</b></span>, invece, si trova nello stesso contesto del sonar: riceve l'evento e lo rende visibile all'esterno 
-     come risorsa CoAP, che il server web può osservare.
+  <b>1. Eventi del sonar</b>: riceve gli eventi dal <span style="color:red;"><b>sonar</b></span> e li rende visibili all'esterno.
 
   <b>2. Disaccoppiare la GUI dal resto del sistema</b>: <span style="color:red;"><b>cargoservice</b></span> riceve la richiesta di carico dalla 
      <span style="color:red;"><b>webgui</b></span> come la riceverebbe da qualunque altro attore, senza sapere che dietro c'è una pagina web. 
      Se in futuro la GUI cambia, cargoservice non deve essere modificato.
 </pre>
 
-<pre>
+<!-- 
+<pre>  
 <b>Stato della stiva:</b>
 
 • Il requisito chiede di mostrare sul display lo stato corrente della <i>hold</i>. Lo stato degli slot (free, reserved, occupied) è posseduto da
@@ -171,21 +168,15 @@ A partire da quanto svolto nello Sprint2, ci concentriamo sui seguenti requisiti
 
 • Come per outOfService, si tratta di un'informazione che cambia nel tempo senza che la pagina la richieda: può essere resa osservabile
   con updateResource ed osservata dal <span style="color:green;"><b>server web</b></span> tramite CoAP.
-</pre>
-
-<pre>
-<b>Stato della stiva:</b>
-
-NON SO COSA SCRIVERCI
-</pre>
+</pre> -->
 
 <h2>Project</h2> 
 <pre>
 <b>Architettura:</b>
 
-• L'interfaccia web è composta da tre parti:
+• Tre componenti:
 
-  <b>1.</b> la <b>pagina web</b> (index.htm), eseguita nel browser;
+  <b>1.</b> la <b>pagina web</b> (index.html), eseguita nel browser;
   <b>2.</b> il <span style="color:green;"><b>server web</b></span> (JavalinServer), un processo Java esterno al sistema QAK;
   <b>3.</b> l'attore <span style="color:red;"><b>webgui</b></span>, nel contesto ctxcargocompany.
 
@@ -193,24 +184,24 @@ NON SO COSA SCRIVERCI
   <thead>
     <tr style="background-color: #f2f2f2;">
       <th style="padding: 8px;">Componente</th>
-      <th style="padding: 8px;">Indirizzo</th>
+      <th style="padding: 8px;">Porta</th>
       <th style="padding: 8px;">Descrizione</th>
     </tr>
   </thead>
   <tbody>
     <tr>
       <td style="padding: 8px;">Server web</td>
-      <td style="padding: 8px;">http://localhost:8081</td>
+      <td style="padding: 8px;">:8081</td>
       <td style="padding: 8px;">Serve la pagina web ed espone la WebSocket (/ws).</td>
     </tr>
     <tr>
       <td style="padding: 8px;">ctxcargocompany</td>
-      <td style="padding: 8px;">localhost:8040</td>
+      <td style="padding: 8px;">:8040</td>
       <td style="padding: 8px;">Contesto QAK di webgui: riceve le request via TCP ed espone la risorsa CoAP (/ctxcargocompany/webgui).</td>
     </tr>
     <tr>
       <td style="padding: 8px;">WEnv</td>
-      <td style="padding: 8px;">http://localhost:8085</td>
+      <td style="padding: 8px;">:8085</td>
       <td style="padding: 8px;">Ambiente virtuale del cargorobot, mostrato nella pagina tramite iframe.</td>
     </tr>
   </tbody>
@@ -261,27 +252,21 @@ NON SO COSA SCRIVERCI
 <pre>
 <b>Pagina web:</b>
 
-• La pagina è un unico file HTML con CSS e JavaScript, senza framework. Contiene:
-  - un <b>iframe</b> con l'ambiente virtuale del cargorobot;
-  - il pulsante <b>'Richiesta di carico'</b>;
-  - il riquadro di stato <b>'Service working'</b> / <b>'Out of service'</b>;
-  - l'elenco dei messaggi ricevuti;
-  - un indicatore dello stato della connessione con il server.
+• La pagina è data da un unico file HTML con integrati CSS e JavaScript. Contiene:
 
-• Il comportamento della pagina web è descritto di seguito:
+  • un <b>iframe</b> con l'ambiente virtuale del cargorobot;
+  • il pulsante <b>'Richiesta di carico'</b>;
+  • il riquadro di stato <b>'Service working'</b> / <b>'Out of service'</b>;
+  • l'elenco dei messaggi ricevuti;
+  • un indicatore dello stato della connessione con il server.
+
+  <img src="../userDocs/img/ccsite.png" alt="alessandro" width="50%" height="50%">
+
+• Note comportamentali:
   - il pulsante è disabilitato finché la pagina non è connessa o mentre una richiesta è in attesa di risposta;
   - se cargoservice non risponde entro 60 secondi, la richiesta viene considerata scaduta ed il pulsante riattivato;
   - 'Out of service' viene mostrato alla ricezione di outOfService e sostituito da 'Service working' dopo 4,5 secondi senza nuovi eventi;
   - se la WebSocket si chiude, la pagina tenta di riconnettersi ogni 2 secondi.
-
-• I messaggi scambiati sulla WebSocket sono:
-  - dalla pagina al server:
-    - <b>requestToLoad</b>
-  - dal server alla pagina:
-    - <b>loadAccepted(SLOT)</b>
-    - <b>loadRejected(rejected)</b>
-    - <b>loadRetryLater(retrylater)</b>
-    - <b>outOfService(ofs)</b>
 
   • <b><a href='https://github.com/bbnogaia/cargo-robot-2026/blob/main/Sprint3/cc_webserver/resources/index.html'>Codice pagina web</a></b>
 </pre>
@@ -289,9 +274,9 @@ NON SO COSA SCRIVERCI
 <pre>
 <b>Stati della webgui:</b>
 
-<b>TODO: aggiungere lo schema degli stati della webgui, come per sonar e led</b>
+ <img src="../userDocs/img/cargobot-3.0_schemi/webgui.svg" alt="alessandro" width="60%" height="60%">
 
-• <b>MARCO-STATO: WORKING</b>
+• <b>MARCO-STATO: WAITING</b>
 <table border="1" style="border-collapse: collapse; width: 100%; text-align: left;">
   <thead>
     <tr style="background-color: #f2f2f2;">
@@ -308,6 +293,18 @@ NON SO COSA SCRIVERCI
       <td style="padding: 8px;">handleOutOfService</td>
       <td style="padding: 8px;">Aggiorna la propria risorsa CoAP con outOfService(ofs).</td>
     </tr>
+  </tbody>
+</table>
+
+• <b>MARCO-STATO: FORWARD</b>
+<table border="1" style="border-collapse: collapse; width: 100%; text-align: left;">
+  <thead>
+    <tr style="background-color: #f2f2f2;">
+      <th style="padding: 8px;">Stato</th>
+      <th style="padding: 8px;">Descrizione</th>
+    </tr>
+  </thead>
+  <tbody>
     <tr>
       <td style="padding: 8px;">forwardRequest</td>
       <td style="padding: 8px;">Inoltra la richiesta di carico a cargoservice.</td>
@@ -320,7 +317,18 @@ NON SO COSA SCRIVERCI
       <td style="padding: 8px;">handleOutOfServiceWhileWaiting</td>
       <td style="padding: 8px;">Notifica outOfService anche durante l'attesa della risposta, così la pagina viene aggiornata subito.</td>
     </tr>
-    <tr>
+  </tbody>
+</table>
+
+• <b>MARCO-STATO: REPLY</b>
+<table border="1" style="border-collapse: collapse; width: 100%; text-align: left;">
+  <thead>
+    <tr style="background-color: #f2f2f2;">
+      <th style="padding: 8px;">Stato</th>
+      <th style="padding: 8px;">Descrizione</th>
+    </tr>
+  </thead>
+  <tbody>
       <td style="padding: 8px;">handleAccepted</td>
       <td style="padding: 8px;">Risponde al server web: loadAccepted con lo slot assegnato.</td>
     </tr>
@@ -336,6 +344,7 @@ NON SO COSA SCRIVERCI
 </table>
 </pre>
 
+<!-- 
 <pre>
 <b>Flusso di una richiesta di carico:</b>
 
@@ -346,7 +355,7 @@ NON SO COSA SCRIVERCI
   <b>5.</b> La <span style="color:red;"><b>webgui</b></span> rimanda la reply al server web sulla stessa connessione TCP.
   <b>6.</b> Il <span style="color:green;"><b>server web</b></span> estrae il payload e lo inoltra alla pagina, che mostra il risultato e riattiva il pulsante.
 
-</pre>
+</pre> -->
 
 <pre>
 <b>Modello:</b>
