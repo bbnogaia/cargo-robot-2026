@@ -99,6 +99,27 @@ def distanza_cm():
     return valori[len(valori) // 2]
 
 # ---------------- MAIN ----------------
+def riconnetti():
+    global client
+    try:
+        client.disconnect()
+    except Exception:
+        pass
+    while True:
+        try:
+            if not network.WLAN(network.STA_IF).isconnected():
+                connetti_wifi()
+            client = connetti_mqtt()
+            return
+        except OSError as e:
+            print("Riconnessione fallita:", e)
+            time.sleep(2)
+
+def crea_payload(d, n):
+    dist = 999 if d is None else int(round(d))
+    s = "msg(sonarDistance,event,pico,none,distance({}),{})".format(dist, n)
+    return s.encode("ascii")          # bytes puliti, solo ASCII
+
 connetti_wifi()
 client = connetti_mqtt()
 
@@ -106,21 +127,18 @@ n = 0
 try:
     while True:
         try:
-            client.check_msg()               # comandi LED dal qak
-            d = distanza_cm()
-            if d is None:
-                d = 999.0
+            client.check_msg()
             n += 1
-            payload = "msg(sonarDistance,event,pico,none,distance({:.1f}),{})".format(d, n)
-            client.publish(TOPIC_SONAR, payload)
-            print(payload)
+            payload = crea_payload(distanza_cm(), n)
+            client.publish(TOPIC_SONAR, payload)   # qos 0, niente retain
+            print(payload.decode())
             client.check_msg()
         except OSError as e:
             print("Errore MQTT:", e, "- riconnessione...")
-            time.sleep(2)
-            client = connetti_mqtt()
+            riconnetti()
         time.sleep(PERIODO_S)
 except KeyboardInterrupt:
     led_blink_off()
     client.disconnect()
     print("Fermato.")
+ 

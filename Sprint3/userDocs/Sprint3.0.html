@@ -263,10 +263,11 @@ A partire da quanto svolto nello Sprint2, ci concentriamo sui seguenti requisiti
   <img src="../userDocs/img/ccsite.png" alt="alessandro" width="50%" height="50%">
 
 • Note comportamentali:
-  - il pulsante è disabilitato finché la pagina non è connessa o mentre una richiesta è in attesa di risposta;
-  - se cargoservice non risponde entro 60 secondi, la richiesta viene considerata scaduta ed il pulsante riattivato;
-  - 'Out of service' viene mostrato alla ricezione di outOfService e sostituito da 'Service working' dopo 4,5 secondi senza nuovi eventi;
-  - se la WebSocket si chiude, la pagina tenta di riconnettersi ogni 2 secondi.
+  - il pulsante è disabilitato finché la pagina non è connessa o mentre una richiesta è in attesa di risposta
+  - se cargoservice non risponde entro 60 secondi, la richiesta viene considerata scaduta ed il pulsante riattivato
+  - 'Out of service' viene mostrato alla ricezione di outOfService e sostituito da 'Service working' dopo 4,5 secondi senza nuovi eventi
+  - se la WebSocket si chiude, la pagina tenta di riconnettersi ogni 2 secondi
+  - in caso di loadAccepted la pagina mostra un timer di 30 secondi per il posizionamento del container
 
   • <b><a href='https://github.com/bbnogaia/cargo-robot-2026/blob/main/Sprint3/cc_webserver/resources/index.html'>Codice pagina web</a></b>
 </pre>
@@ -365,11 +366,9 @@ A partire da quanto svolto nello Sprint2, ci concentriamo sui seguenti requisiti
 
 <h2>Testing</h2> 
 <pre>
-
-  <b>TODO - sono da fare</b>
 Piani di test sviluppati:
 
-• <b><a href='https://github.com/bbnogaia/cargo-robot-2026/blob/main/Sprint2/cargotest2/src/cargotest2/sonarTest.java'>Codice test sonar/led</a></b>
+• <b><a href='https://github.com/bbnogaia/cargo-robot-2026/blob/main/Sprint3/cargotest3/src/cargotest3/WebGuiTest.java'>Codice test webgui</a></b>
 
 </pre>
 
