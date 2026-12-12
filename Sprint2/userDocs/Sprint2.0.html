@@ -24,6 +24,7 @@
 <pre>
 <b>GOAL</b>: 
 - Analizzare e sviluppare i componenti relativi al Raspberry Pico W
+- Analizzare e sviluppare i componenti sonar e led del sistema
 </pre>
 
 <h2>Requirements</h2>
@@ -59,18 +60,67 @@ A partire da quanto svolto nello Sprint1, ci concentriamo sui seguenti requisiti
 
 • Studio e sviluppo del software relativo al Raspberry Pico W.
 
-• Studio del macro-componente <span style="color:red;"><b>sonar</b></span> e della logica relativa alle misurazioni effettuate dal dispositivo fisico.
+• Studio del <span style="color:red;"><b>sonar</b></span> e della logica relativa alle misurazioni effettuate dal dispositivo fisico.
 
-• Studio del macro-componente <span style="color:red;"><b>led</b></span> e della logica relativa all'accensione e allo spegnimento del led fisico.
+• Studio del <span style="color:red;"><b>led</b></span> e della logica relativa all'accensione e allo spegnimento del led fisico.
 
 </pre>
  
 <h2>Problem Analysis</h2>
 <pre>
+<b>Analisi degli attori sonar e led:</b>
+
+• Gli attori <span style="color:red;"><b>sonar</b></span> e <span style="color:red;"><b>led</b></span> svolgono il ruolo di intermediari tra il sistema e il mondo esterno, 
+  gestendo l'interazione con Pico W. 
+  
+• Per quanto riguarda la gestione e l'elaborazione delle misurazioni rilevate dal <span style="color:red;"><b>sonar</b></span>, sono state valutate diverse possibili soluzioni architetturali, 
+  considerando i principi di separazione delle responsabilità e disaccoppiamento dei componenti.
+
+  <b>1. cargoservice (non adatta)</b>: non risulta opportuno delegare direttamente a <b>cargoservice</b> l'elaborazione delle continue misurazioni provenienti dal sonar fisico. 
+  In base al principio Single Responsability, infatti, la responsabilità di <b>cargoservice</b> non dovrebbe includere la gestione e l'elaborazione dei dati grezzi provenienti dal sensore, 
+  ma dovrebbe concentrarsi sulle logiche applicative di propria competenza.
+
+  <b>2. Pico W (non adatta)</b>: un'altra possibilità consiste nell'affidare l'intera logica di elaborazione al componente hardware Pico. 
+  Questa soluzione non è stata ritenuta adeguata, poiché il compito del dispositivo dovrebbe limitarsi alla rilevazione delle distanze e alla comunicazione delle misurazioni al sistema,
+  senza incorporare logiche applicative. Tale scelta garantisce una maggiore indipendenza del componente hardware rispetto all'evoluzione del sistema: eventuali modifiche 
+  o estensioni dei requisiti applicativi non dovrebbero comportare modifiche al comportamento del Pico. L'unico vantaggio di questa soluzione sarebbe rappresentato dalla riduzione 
+  del traffico di rete, in quanto il dispositivo esterno potrebbe inviare al sistema soltanto gli eventi rilevanti, anziché ogni singola misurazione. Tuttavia, considerando 
+  le dimensioni contenute del sistema e il conseguente volume limitato di comunicazioni, tale ottimizzazione non risulta necessaria.
+
+  <b>3. QActor sonar (adatta)</b>: la soluzione scelta prevede di delegare l'intera logica applicativa relativa alle misurazioni del sonar, così come definita dai requisiti, a un QActor dedicato, denominato <b>sonar</b>.
+  Questo attore si occupa di ricevere ed elaborare le misurazioni provenienti dal sensore, applicando le logiche previste dai requisiti, e di comunicare agli altri attori del sistema esclusivamente le informazioni 
+  e gli eventi necessari al loro corretto funzionamento. L'attore <b>sonar</b> svolge quindi una duplice funzione: da un lato, costituisce il punto di interfacciamento con il dispositivo fisico esterno; dall'altro, 
+  incapsula la logica applicativa relativa all'elaborazione delle misurazioni, rendendola indipendente dagli altri componenti del sistema. Questa soluzione consente di ottenere una netta separazione delle responsabilità: 
+  il Pico si limita alla rilevazione delle distanze, l'attore Sonar gestisce l'elaborazione delle misurazioni e la produzione degli eventi, mentre CargoService e gli altri attori si occupano delle rispettive logiche applicative.
+  Si ottiene così un'architettura maggiormente modulare e flessibile, che facilita la manutenzione e permette di evolvere la logica di elaborazione del sonar senza dover intervenire sul componente hardware o sugli altri attori del sistema.
+
+• Seguendo la stessa linea di principio l'attore <span style="color:red;"><b>led</b></span> si occuperà della logica relativa ad esso e delle comunicazioni con il Pico W.
+
+• Dai requisiti emerge inoltre che un entità dovrà interagire con la <b>webgui</b> per segnalare lo stato operativo del dispositivo hardware, 
+  indicando se si trova in condizione di Out Of Service. Questo rappresenta un'ulteriore motivazione a favore della scelta 
+  di delegare la logica relativa alle misurazioni al servizio <b>sonar</b>, centralizzando in un unico componente le responsabilità legate alla gestione del dispositivo.
+  
+• Si conferma, inoltre, la validità (per il <b>sonar</b>) della scelta di utilizzare messaggi di tipo evento. Questa soluzione consente infatti all'attore di comunicare la stessa informazione a più attori del sistema, 
+  nello specifico <b>cargoservice</b> e <b>webgui</b>, senza dover gestire comunicazioni distinte e dedicate per ciascun destinatario.
+  In questo modo si favorisce il disaccoppiamento tra i componenti e si semplifica la gestione delle comunicazioni.
+
+  <img src="../userDocs/img/sonarr.png" alt="alessandro" width="40%" height="40%">
+
+</pre>
+
+<pre>
 <b>MQTT:</b>
 
 • Data la natura distribuita del nostro sistema occorre decidere come i nodi debbano scambiarsi informazioni, perché la scelta del protocollo ha conseguenze sull’architettura, 
-  sulla complessità del codice e sull’affidabilità della comunicazione. Le opzioni possibili sono diverse: socket TCP o UDP diretti, HTTP, CoAP, WebSocket oppure MQTT.
+  sulla complessità del codice e sull’affidabilità della comunicazione. Le opzioni possibili sono diverse:
+
+  <b>1. Socket TCP</b>: consentono una comunicazione affidabile e bidirezionale tra due nodi, ma richiedono che il mittente conosca l'indirizzo IP 
+  e la porta del destinatario e che venga stabilita una connessione diretta tra i due host.
+
+  <b>2. Socket UDP</b>: permettono uno scambio di datagrammi senza instaurare una connessione, riducendo l'overhead della comunicazione. Tuttavia, non garantiscono la consegna,
+  l'ordinamento o l'assenza di duplicati dei messaggi.
+
+  <b>3. WebSocket</b>: permette di mantenere un canale di comunicazione bidirezionale e persistente tra due endpoint, ma richiede comunque di gestire direttamente le connessioni tra i nodi.
 
 • Il protocollo <b>MQTT</b> si adatta alle nostre esigenze:
 
@@ -80,8 +130,16 @@ A partire da quanto svolto nello Sprint1, ci concentriamo sui seguenti requisiti
   <b>2.</b> Il modello publish/subscribe si adatta bene alla natura del problema: il sonar produce un flusso di misurazioni asincrone e il led riceve comandi occasionali, 
   quindi il sensore pubblica su un topic senza sapere chi lo ascolta, e il broker si occupa di consegnare i messaggi a tutti gli attori interessati.
 
-  <b>3.</b> Il sistema QAK supporta MQTT in modo nativo e vede il Pico W solo come una sorgente di eventi su un topic senza il bisogno di conoscere
-  indirizzo IP e PORTA del dispositivo (viceversa per il Pico W). 
+  <b>3.</b> Un aspetto particolarmente importante nella scelta di MQTT riguarda la gestione delle connessioni di rete.
+  MQTT si basa sul protocollo di trasporto TCP, ma, a differenza di una comunicazione TCP diretta tramite socket, non richiede che i nodi instaurino connessioni reciproche tra loro.
+  Ogni dispositivo stabilisce infatti una connessione TCP esclusivamente con il broker MQTT, utilizzando il suo indirizzo IP e la relativa porta. 
+  Il broker diventa quindi il punto centrale attraverso cui transitano tutte le comunicazioni: i dispositivi non devono conoscere gli indirizzi IP e le porte degli altri nodi, ma soltanto quelli del broker.
+  
+  Nel nostro sistema, questo significa che il Pico W deve conoscere esclusivamente l'indirizzo del broker per comunicare con gli attori QAK. 
+  Allo stesso modo, gli attori QAK possono inviare comandi al Pico W senza conoscerne direttamente l'indirizzo di rete.
+
+  Non è necessario configurare e mantenere le informazioni relative agli indirizzi IP e alle porte di ciascun dispositivo.
+  È possibile aggiungere, rimuovere o sostituire nodi senza dover modificare la configurazione degli altri componenti.
 
   <img src="../userDocs/img/mqtt.png" alt="alessandro" width="50%" height="50%">
 
