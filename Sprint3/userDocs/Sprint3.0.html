@@ -387,7 +387,28 @@ Piani di test sviluppati:
 
 <h2>Deployment</h2>
 <pre>
+• Per avviare il sistema, ogni componente gira in un container Docker ed un unico file, cargocompany.yaml, li avvia tutti. 
+  Il broker MQTT (<b>mosquitto</b>), il robot virtuale (<b>wenv</b>), la sua vista (robotoutgui25) e robotsmart26 usano immagini già pubblicate. 
+  Il contesto qak <b>ctxcargocompany</b> e il <b>server web</b> Javalin hanno invece un'immagine ciascuno, costruita partendo dalla distribuzione Gradle (gradlew distTar). 
+
+• Per avviare il sistema, dalla cartella Sprint3, si eseguono:
+  - per creare le immagini:
+  <code>
+    ./build-images.sh
+  </code>
+  - per avviare i container:
+  <code>
+    docker compose -f cargocompany.yaml up
+  </code>
+
+  Il sistema si ferma con:
+  <code>
+    docker compose -f cargocompany.yaml down
+  </code>
   
+• La pagina della CargoCompany è su http://localhost:8081, e la vista del robot compare nell'iframe (porta 8085).
+
+• Il <b>Pico</b> (sonar + LED) non è containerizzato e va avviato a mano.
 </pre>
 
  
