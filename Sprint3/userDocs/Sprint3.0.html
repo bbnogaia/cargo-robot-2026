@@ -23,7 +23,8 @@
 <h2>Introduction</h2>
 <pre>
 <b>GOAL</b>: 
-- Analizzare e sviluppare l'interfaccia web del sistema
+- Analizzare e sviluppare l'interfaccia web e il server web del sistema
+- Analizzare e sviluppare l'attore webgui
 </pre>
 
 <h2>Requirements</h2>
@@ -62,9 +63,9 @@ A partire da quanto svolto nello Sprint2, ci concentriamo sui seguenti requisiti
 
 • Studio e sviluppo della pagina web che fa da "display" dell'IOPort: attraverso di essa l'utente invia le richieste di carico e vede lo stato del sistema.
 
-• Studio del macro-componente <span style="color:red;"><b>webgui</b></span>, che rappresenta la pagina web all'interno del sistema QAK.
-
 • Studio e sviluppo del server web, che mette in comunicazione la pagina web con il sistema QAK.
+
+• Studio della <span style="color:red;"><b>webgui</b></span>, l'intermediario tra il sistema e il server web.
 
 </pre>
  
@@ -72,28 +73,40 @@ A partire da quanto svolto nello Sprint2, ci concentriamo sui seguenti requisiti
 <pre>
 <b>Pagina Web e Web Server:</b>
 
-• La <b>pagina web</b> viene eseguita all’interno di un browser, che necessita di un server per poter interagire con il sistema. 
-  Il <span style="color:green;"><b>server web</b></span> funge da intermediario, ricevendo le richieste della pagina e gestendo la comunicazione con il sistema.
+• La <b>pagina</b> web viene eseguita all'interno di un browser e rappresenta l'interfaccia attraverso cui l'utente interagisce con il sistema. 
+  Per poter comunicare con il modello QAK, la pagina si avvale di un <span style="color:green;"><b>server web</b></span>, che funge da intermediario tra il browser e gli attori del sistema, 
+  traducendo le richieste provenienti dall'interfaccia in comunicazioni verso il sistema e restituendo le relative risposte.
 
 • Il <span style="color:green;"><b>server web</b></span> si pone all'esterno del modello QAK. 
-
-  <img src="../userDocs/img/paginaweb.png" alt="alessandro" width="50%" height="50%">
 
 </pre>
 
 <pre>
 <b>Interazioni e protocolli:</b>
 
-• Tra la <b>pagina</b> ed il <b>sistema</b> esistono due tipi di interazione:
+• Tra il <span style="color:green;"><b>server web</b></span> ed il <b>sistema</b> esistono due tipi di interazione:
 
-  <b>1. Richiesta di carico</b>: il cliente fa una richiesta e riceve una risposta. Tra <span style="color:green;"><b>server web</b></span> e <span style="color:red;"><b>webgui</b></span> si instaura una connessione TCP: 
-    il contesto QAK accetta già connessioni TCP con messaggi nel formato msg(...); la reply torna sulla stessa connessione, senza bisogno di librerie aggiuntive.
+  <b>1. Richiesta di carico</b>: il cliente fa una richiesta e riceve una risposta.
+  Tra il <span style="color:green;"><b>server web</b></span> e l'attore <span style="color:red;"><b>webgui</b></span> viene utilizzata una connessione TCP diretta.
+  Questa scelta risulta preferibile rispetto all'utilizzo di MQTT, poiché la comunicazione prevista segue un modello Request/Reply: il server invia una richiesta a uno specifico attore e attende la relativa risposta.
+  L'utilizzo di TCP permette di realizzare questo scambio in maniera semplice e diretta, mantenendo la risposta sulla stessa connessione utilizzata per inviare la richiesta. 
+  Non è quindi necessario introdurre un broker, definire topic o gestire meccanismi di sottoscrizione e correlazione dei messaggi, come avverrebbe utilizzando MQTT.
+  
+  Tra <span style="color:green;"><b>server web</b></span> e <span style="color:red;"><b>webgui</b></span> il contesto QAK accetta già connessioni TCP con messaggi nel formato msg(...); la reply torna sulla stessa connessione, senza bisogno di librerie aggiuntive.
 
-  <b>2. Out of service</b>: questa informazione è configurata come un evento, può arrivare in qualunque momento. La <span style="color:red;"><b>webgui</b></span> aggiornerà una propria risorsa
-  e il <span style="color:green;"><b>server web</b></span> la osserverà. Ad ogni aggiornamento il server riceverà una notifica, senza dover interrogare il sistema periodicamente.
-  Il pattern Observer verrà implementato tramite il <b>protocollo CoAP</b> in quanto già integrato in QAK. <b><a href='https://anatali.github.io/issLab2026/_static/docs/Protobook.pdf'>Documentazione relativa a Qak</a></b>.
+  <b>2. Out of service</b>: diversamente dalla richiesta di carico, la condizione di Out of Service rappresenta un'informazione che può variare in qualsiasi momento, indipendentemente dalle richieste effettuate dall'utente. 
+  Si adotta invece il pattern Observer, che consente a un componente di registrarsi per ricevere notifiche ogni volta che una determinata risorsa subisce una modifica.
+
+  La scelta di <b>CoAP</b> è particolarmente vantaggiosa per diversi motivi:
+  - CoAP integra il meccanismo Observe, che permette ai client di sottoscriversi a una risorsa e ricevere notifiche automatiche in occasione dei suoi aggiornamenti.
+  - il server web non deve attendere una risposta a una propria richiesta per conoscere lo stato del sistema. Le notifiche vengono ricevute autonomamente.
+  - evitando interrogazioni periodiche, vengono scambiate comunicazioni soltanto quando necessario.
+
+  Inoltre, CoAP è già integrato nel framework QAK, rendendo possibile sfruttare queste funzionalità senza introdurre ulteriori meccanismi di comunicazione.
 
 • Tra <b>pagina</b> e <span style="color:green;"><b>server web</b></span> usiamo una <b>WebSocket</b> date le sue caratteristiche di bidirezionalità e asincronismo.
+
+  <img src="../userDocs/img/paginaweb.png" alt="alessandro" width="50%" height="50%">
 
 
 • Come per il Pico W, il <span style="color:green;"><b>server web</b></span> invia alla <span style="color:red;"><b>webgui</b></span> messaggi nello stesso formato dei messaggi QAK:
@@ -372,6 +385,11 @@ Piani di test sviluppati:
 
 </pre>
 
+<h2>Deployment</h2>
+<pre>
+  
+</pre>
+
  
 <!-- USEFUL
 <table style="width:100%" border="1">
@@ -407,6 +425,6 @@ Piani di test sviluppati:
     </p>
     <img src="./img/alessandro.jpg" alt="alessandro" width="15%" height="15%">
     <img src="./img/gaia.jpg" alt="gaia" width="15%" height="15%">
-</div>
+</div> 
 </body>
 </html>
