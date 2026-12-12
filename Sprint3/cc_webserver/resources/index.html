@@ -121,7 +121,8 @@
 <script>
   // La pagina e' servita da JavalinServer: la WebSocket e' sullo stesso host, endpoint /ws
   const WS_URL = `ws://${location.host}/ws`;
-  const WENV   = 'http://localhost:8085';   // ambiente virtuale del cargorobot (iframe)
+  // ambiente virtuale del cargorobot (iframe): stesso host della pagina, porta 8085 (robotoutgui25)
+  const WENV   = `http://${location.hostname}:8085`;
   const OOS_TIMEOUT_MS = 4500;       // il sonar riemette outOfService ogni 3 s
   const PENDING_TIMEOUT_MS = 60000;  // cargoservice puo' essere occupato con un carico in corso
 

@@ -1,0 +1,93 @@
+## ============================================================================
+## CargoCompany - avvio completo del sistema
+## ============================================================================
+## Avvio:    docker compose -f cargocompany.yaml up
+## Stop:     docker compose -f cargocompany.yaml down
+##
+## Poi aprire:
+##   http://localhost:8081   pagina della CargoCompany (webgui)
+##   http://localhost:8085   vista del robot (la stessa che compare nell'iframe)
+##   http://localhost:8090   ambiente del robot virtuale
+##
+## Il Pico (sonar + LED) NON e' un container: si collega al broker MQTT
+## usando l'IP della macchina che esegue Docker, porta 1883
+## (variabile BROKER in final_pico_cargocompany.py).
+## ============================================================================
+
+services:
+
+  mosquitto:
+    image: eclipse-mosquitto:1.6.15      # 1.6: accetta connessioni anonime da qualsiasi interfaccia (serve al Pico)
+    container_name: mosquitto
+    ports:
+      - "1883:1883"
+    restart: unless-stopped
+    networks:
+      - cargo-network
+
+  wenv:
+    image: docker.io/natbodocker/virtualrobotdisi26:1.0
+    container_name: wenv
+    ports:
+      - "8090:8090"
+      - "8091:8091/tcp"
+      - "8091:8091/udp"
+    networks:
+      - cargo-network
+
+  robotoutgui25:                         # vista del robot mostrata nell'iframe della pagina (porta 8085)
+    image: docker.io/natbodocker/robotoutgui25:1.0
+    container_name: robotoutgui25
+    ports:
+      - "8085:8085/tcp"
+    depends_on:
+      - wenv
+    networks:
+      - cargo-network
+
+  robotsmart26:
+    image: docker.io/natbodocker/robotsmart26:1.0
+    container_name: robotsmart26
+    mem_limit: 512m
+    ports:
+      - "8020:8020/tcp"
+      - "8020:8020/udp"
+    environment:
+      - VIRTUAL_ENV=wenv
+      - MQTTBROKER=mosquitto
+    depends_on:
+      - wenv
+      - mosquitto
+    networks:
+      - cargo-network
+
+  cargocompany:
+    image: cargocompany3:1.0
+    build: ./cargobot3
+    container_name: cargocompany
+    ports:
+      - "8040:8040/tcp"
+      - "8040:8040/udp"
+    depends_on:
+      - mosquitto
+      - robotsmart26
+    restart: on-failure                  # se parte prima che il broker sia pronto, riprova
+    networks:
+      - cargo-network
+
+  webserver:
+    image: cc_webserver:1.0
+    build: ./cc_webserver
+    container_name: cc_webserver
+    ports:
+      - "8081:8081"
+    environment:
+      - CTX_HOST=cargocompany            # TCP per requestToLoad
+      - COAP_HOST=cargocompany           # CoAP observe di webgui
+    depends_on:
+      - cargocompany
+    networks:
+      - cargo-network
+
+networks:
+  cargo-network:

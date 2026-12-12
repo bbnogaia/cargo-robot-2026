@@ -36,12 +36,14 @@ import java.util.regex.Pattern;
 */
 public class JavalinServer {
 
-    private static final int PORT = 8081;
-    private static final String STATIC_DIR = "resources";
+    // I valori si possono sovrascrivere con variabili d'ambiente (usate dal docker-compose).
+    // Senza variabili valgono i default, cioe' tutto su localhost come quando si lancia da Eclipse.
+    private static final int PORT = Integer.parseInt(env("WEB_PORT", "8081"));
+    private static final String STATIC_DIR = env("STATIC_DIR", "resources");
 
     // Contesto qak in cui gira l'attore webgui
-    private static final String CTX_HOST = "127.0.0.1";   // 127.0.0.1 invece di localhost: evita problemi IPv4/IPv6
-    private static final int CTX_PORT = 8040;
+    private static final String CTX_HOST = env("CTX_HOST", "127.0.0.1");   // 127.0.0.1 invece di localhost: evita problemi IPv4/IPv6
+    private static final int CTX_PORT = Integer.parseInt(env("CTX_PORT", "8040"));
 
     // Numero progressivo dei messaggi qak inviati dal server
     private static final AtomicInteger MSG_NUM = new AtomicInteger();
@@ -50,7 +52,13 @@ public class JavalinServer {
     private static final Pattern QAK_MSG = Pattern.compile("^msg\\(\\s*\\w+\\s*,\\s*\\w+\\s*,\\s*\\w+\\s*,\\s*\\w+\\s*,\\s*(.*)\\s*,\\s*\\d+\\s*\\)$");
 
     // Risorsa CoAP dell'attore webgui: coap://host:porta/contesto/attore
-    private static final String WEBGUI_COAP_URI = "coap://localhost:8040/ctxcargocompany/webgui";
+    private static final String WEBGUI_COAP_URI =
+            "coap://" + env("COAP_HOST", "localhost") + ":" + CTX_PORT + "/ctxcargocompany/webgui";
+
+    private static String env(String name, String fallback) {
+        String v = System.getenv(name);
+        return (v == null || v.isBlank()) ? fallback : v;
+    }
 
     // Pagine attualmente connesse alla WebSocket (piu' schede possono essere aperte)
     private static final Set<WsContext> CLIENTS = ConcurrentHashMap.newKeySet();
